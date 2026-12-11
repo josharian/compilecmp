@@ -544,7 +544,12 @@ func (c *commit) bench(platform, compilerflags string, record bool) error {
 	cmd := exec.Command("compilebench", args...)
 	path := "PATH=" + filepath.Join(c.dir, "bin") + string(os.PathListSeparator) + os.Getenv("PATH")
 	goos, goarch := parsePlatform(platform)
-	cmd.Env = append(os.Environ(), path, "GOOS="+goos, "GOARCH="+goarch)
+	// compilebench passes "go list -export" files to the compiler via -importcfg.
+	// Since GOEXPERIMENT=golistexportnewformat became the default,
+	// those files are bare export data, which the compiler cannot import.
+	// TESTGO_EXPORT_ARCHIVE=1 makes go list report archives again.
+	// Older toolchains ignore it.
+	cmd.Env = append(os.Environ(), path, "GOOS="+goos, "GOARCH="+goarch, "TESTGO_EXPORT_ARCHIVE=1")
 	cmd.Dir = c.dir
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &stdout
